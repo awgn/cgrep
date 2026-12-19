@@ -29,6 +29,12 @@ module CGrep.Search (
     buildRawPrefilterLookup,
     normalizePatterns,
     isRegexp,
+    FileTypeMask,
+    FileKindMask,
+    mkFileTypeMask,
+    mkFileKindMask,
+    matchFileEntry,
+    selectExplicitTasks,
 )
 where
 
@@ -241,6 +247,15 @@ matchFileEntry opt ftMask fkMask !isBare name =
             | otherwise -> Nothing
 {-# INLINE matchFileEntry #-}
 
+selectExplicitTasks :: Options -> FileTypeMask -> FileKindMask -> [OsPath] -> [FileTask]
+selectExplicitTasks opt@Options{..} ftMask fkMask
+    | null type_filter && null kind_filter =
+        map (\p -> (p, fileTypeInfoLookup opt p))
+    | otherwise =
+        let !exFtMask = if null type_filter then mkFileTypeMask [] else ftMask
+            !exFkMask = if null kind_filter then mkFileKindMask [] else fkMask
+         in mapMaybe (\p -> (p,) . Just <$> matchFileEntry opt exFtMask exFkMask False p)
+
 -- ---------------------------------------------------------------------------
 -- Parallel work-stealing directory + file batch queue
 -- ---------------------------------------------------------------------------
@@ -295,7 +310,7 @@ completeDirWork wsRef newDirs newBatches = do
             !files' = newBatches <> wsFiles
             !fCnt' = wsFileBatches + nBatches
             (!wakeNow, !stayAsleep)
-                | active' == 0 && fCnt' == 0 = (wsWaiters, [])
+                | active' == 0 = (wsWaiters, [])
                 | addedUnits > 0 = splitAt addedUnits wsWaiters
                 | otherwise = ([], wsWaiters)
          in ( WorkState
@@ -414,7 +429,7 @@ startSearch paths patterns fTypes fKinds isTermIn = do
             then do
                 let roots = if null paths then [unsafeEncodeUtf "."] else paths
                 (dirs, files) <- partitionM doesDirectoryExist roots
-                let explicitTasks = map (\p -> (p, fileTypeInfoLookup opt p)) files
+                let explicitTasks = selectExplicitTasks opt ftMask fkMask files
                 when (notNull explicitTasks) $
                     void $ incrCounter (length explicitTasks) totalFiles
                 let !batches = chunksOf batchChunkSize explicitTasks
@@ -428,11 +443,10 @@ startSearch paths patterns fTypes fKinds isTermIn = do
                         , wsWaiters = []
                         }
             else do
-                let rawTargets =
+                let explicitTasks =
                         if null paths && not isTermIn
-                            then [unsafeEncodeUtf ""]
-                            else paths
-                    explicitTasks = map (\p -> (p, fileTypeInfoLookup opt p)) rawTargets
+                            then let p = unsafeEncodeUtf "" in [(p, fileTypeInfoLookup opt p)]
+                            else selectExplicitTasks opt ftMask fkMask paths
                 when (notNull explicitTasks) $
                     void $ incrCounter (length explicitTasks) totalFiles
                 let !batches = chunksOf 16 explicitTasks

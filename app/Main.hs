@@ -31,7 +31,7 @@ import System.Exit (die, exitSuccess)
 import System.IO (stdin, stdout)
 
 import CGrep.Common (getTargetContents, trimT)
-import CGrep.FileType (readKindList, readTypeList)
+import CGrep.FileType (readKindList, selectFileTypes)
 import CGrep.FileTypeMapTH (dumpFileTypeInfoMap, fileTypeInfoMap)
 import CGrep.Search (normalizePatterns, startSearch)
 
@@ -49,7 +49,6 @@ import Control.Applicative (Alternative ((<|>)))
 import Data.Functor (($>))
 import qualified Data.Text as T
 
-import Data.List (union, (\\))
 import qualified OsPath as OS
 import System.OsPath (OsPath)
 import qualified System.OsString as OS
@@ -93,11 +92,8 @@ main = do
 
     let patterns' = normalizePatterns opt patterns
 
-    -- parse cmd line language list:
-    let (l0, l1, l2) = readTypeList type_filter
-
-    -- file type enabled:
-    let types = (if null l0 then configFileTypes conf else l0 `union` l1) \\ l2
+    -- file types and kinds enabled:
+    let types = selectFileTypes (configFileTypes conf) type_filter
         kinds = if null kind_filter then configFileKinds conf else readKindList kind_filter
 
     -- specify number of cores

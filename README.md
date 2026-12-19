@@ -3,7 +3,7 @@
 [![Hackage](https://img.shields.io/hackage/v/cgrep.svg?style=flat)](https://hackage.haskell.org/package/cgrep)
 [![Join the chat at https://gitter.im/awgn/cgrep](https://badges.gitter.im/awgn/cgrep.svg)](https://gitter.im/awgn/cgrep?utm_source=badge&utm_medium=badge&utm_campaign=pr-badge&utm_content=badge)
 
-**Version 10.0.0** - A powerful, context-aware search tool designed specifically for source code.
+**Version 10.0.1** - A powerful, context-aware search tool designed specifically for source code.
 
 CGrep extends the capabilities of traditional grep by understanding the structure and semantics of source code across multiple programming languages. It allows developers to search within specific contexts like code, comments, or string literals, and provides advanced pattern matching with semantic awareness.
 
@@ -208,11 +208,11 @@ stack build --flag cgrep:-enable_cbits
 ## Usage
 
 ```
-cgrep 10.0.0 - Usage: cgrep [OPTION] [PATTERN] files...
+cgrep 10.0.1 - Usage: cgrep [OPTION] [PATTERN] files...
 
 Usage: cgrep [--file FILE] [-w|--word] [-p|--prefix] [-s|--suffix] [-e|--edit]
              [-G|--regex] [-i|--ignore-case] [-c|--code] [-m|--comment]
-             [-l|--literal] [--identifier|--name] [--native|--type] [--keyword]
+             [-l|--literal] [--identifier|--name] [--native] [--keyword]
              [--number] [--string] [--op] [--type TYPE] [--kind KIND]
              [--code-only] [--hdr-only] [-T|--tests-only] [--no-tests]
              [--prune-dir DIR] [-r|--recursive] [-L|--follow] [-S|--semantic]
@@ -238,12 +238,13 @@ Available options:
   -m,--comment             Enable search in comments
   -l,--literal             Enable search in string literals
   --identifier,--name      Identifiers
-  --native,--type          Native Types
+  --native                 Native Types
   --keyword                Keywords
   --number                 Literal numbers
   --string                 Literal strings
   --op                     Operators
-  --type TYPE              Specify file types. ie: Cpp, +Haskell, -Makefile
+  --type TYPE              Specify file types (repeatable, overrides config).
+                           e.g.: Rust, Haskell
   --kind KIND              Specify file kinds. Text, Config, Language, Data,
                            Markup or Script
   --code-only              Parse code modules only (skip headers/interfaces)
@@ -347,7 +348,7 @@ cgrep --identifier "main" *.c
 Search for native types:
 
 ```bash
-cgrep --type "int" *.c
+cgrep --native "int" *.c
 ```
 
 Search for string literals containing specific text:
@@ -361,13 +362,19 @@ cgrep --string "hello" *.cpp
 Search only in C++ files (recursively):
 
 ```bash
-cgrep --type=Cpp -r "char" test/
+cgrep --type Cpp -r "char" test/
+```
+
+Search across multiple file types (repeatable; overrides `file_types` in `cgreprc`):
+
+```bash
+cgrep --type Rust --type Haskell -r "main" .
 ```
 
 Search in Haskell files, but exclude test code:
 
 ```bash
-cgrep --type=Haskell --no-tests "function" -r .
+cgrep --type Haskell --no-tests -S "function" -r .
 ```
 
 Search by file kind (configuration files):
@@ -620,11 +627,10 @@ Example configuration:
 
 ```yaml
 colors: true
-file-types:
-  - +Cpp
-  - +Haskell
-  - -Test
-jobs: 8
+file_types:
+  - Cpp
+  - Haskell
+threads: 8
 ```
 
 ---

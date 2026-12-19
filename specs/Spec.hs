@@ -1,5 +1,6 @@
 module Main (main) where
 
+import CmdOptionsTypeSpec (cmdOptionsTypeTests)
 import ContextFilterSpec (contextFilterTests)
 import LanguageTestParsersSpec (languageTestParsersTests)
 import ParserTokenAtomSpec (parserTokenAtomTests)
@@ -12,7 +13,8 @@ main =
     defaultMain $
         testGroup
             "cgrep corner-case regression suite"
-            [ contextFilterTests
+            [ cmdOptionsTypeTests
+            , contextFilterTests
             , parserTokenAtomTests
             , semanticTestFilterTests
             , languageTestParsersTests

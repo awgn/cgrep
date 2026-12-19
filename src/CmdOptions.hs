@@ -110,7 +110,6 @@ options = Options
        <> help "Identifiers" ))
     <*> parserOptionGroup "Token filters" (switch
         ( long "native"
-       <> long "type"
        <> help "Native Types" ))
     <*> parserOptionGroup "Token filters" (switch
         ( long "keyword"
@@ -128,7 +127,7 @@ options = Options
     <*> parserOptionGroup "File selection" (many (strOption
         ( long "type"
        <> metavar "TYPE"
-       <> help "Specify file types. ie: Cpp, +Haskell, -Makefile" )))
+       <> help "Specify file types (repeatable, overrides config). e.g.: Rust, Haskell" )))
     <*> parserOptionGroup "File selection" (many (strOption
         ( long "kind"
        <> metavar "KIND"

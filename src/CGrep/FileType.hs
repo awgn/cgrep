@@ -21,6 +21,7 @@ module CGrep.FileType (
     FileType (..),
     FileSelector (..),
     readTypeList,
+    selectFileTypes,
     readKindList,
     ext,
     hdr,
@@ -124,14 +125,12 @@ instance Show FileSelector where
 
 -- utility functions
 
-readTypeList :: [String] -> ([FileType], [FileType], [FileType])
-readTypeList = foldl run ([], [], [])
-  where
-    run :: ([FileType], [FileType], [FileType]) -> String -> ([FileType], [FileType], [FileType])
-    run (l1, l2, l3) l
-        | '+' : xs <- l = (l1, prettyRead xs "Type" : l2, l3)
-        | '-' : xs <- l = (l1, l2, prettyRead xs "Type" : l3)
-        | otherwise = (prettyRead l "Type" : l1, l2, l3)
+readTypeList :: [String] -> [FileType]
+readTypeList = map (`prettyRead` "Type")
+
+selectFileTypes :: [FileType] -> [String] -> [FileType]
+selectFileTypes cfgTypes [] = cfgTypes
+selectFileTypes _ cliTypes = readTypeList cliTypes
 
 readKindList :: [String] -> [FileKind]
 readKindList = map (`prettyRead` "Kind")

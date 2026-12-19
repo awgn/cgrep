@@ -1,5 +1,11 @@
 ## Changelog
 
+# cgrep v10.0.1
+
+- **Fixed `--type` / `--native` CLI Flag Collision:** Removed the duplicate `--type` alias from the `--native` token filter so `--type TYPE` works reliably with both space-separated (`--type Rust`) and `=` syntax (`--type=Rust`).
+- **Simplified `--type` Semantics:** Removed legacy `+`/`-` prefixes; `--type` can now be repeated on the command line (e.g. `--type Rust --type Haskell`) and, when specified, overrides `file_types` from `cgreprc` so only the specified types are searched (including explicit file arguments).
+- **Fixed Worker-Pool Deadlock on Flat Directory Searches:** Woke all waiting workers in `completeDirWork` when the last active directory completes, preventing `thread blocked indefinitely in an MVar operation` on single-level directory scans.
+
 # cgrep v10.0.0
 
 - **Major Performance & Memory Overhaul:** `2x–7x` faster text, regex (`-G`), context (`-c`/`-m`/`-l`), tokenizer, and semantic (`-S`) searches, up to `39x` faster fuzzy matching (`-e`), and ~`10x` lower peak RSS across large codebases.
